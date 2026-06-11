@@ -170,6 +170,24 @@
   function genSquares(maxN){
     return function(){ var n=2+randInt(maxN-1); return {text:n+'²', answer:n*n}; };
   }
+  function genFractionOf(denoms, unitOnly, kMax){
+    return function(){
+      var d=pick(denoms);
+      var n=unitOnly?1:(1+randInt(d-1));
+      var k=2+randInt((kMax||8)-1);
+      var amount=d*k;
+      return {text:(unitOnly?'1/'+d:n+'/'+d)+' of '+amount, answer:n*k};
+    };
+  }
+  function genPercentOf(pcts){
+    var DIV={5:20,10:10,20:5,25:4,50:2,75:4};
+    return function(){
+      var p=pick(pcts);
+      var k=2+randInt(11);
+      var amount=DIV[p]*k;
+      return {text:p+'% of '+amount, answer:Math.round(amount*p/100)};
+    };
+  }
 
   // =====================================================================
   //  TOPIC / LEVEL REGISTRY — add subjects and levels here.
@@ -198,6 +216,13 @@
      levels:[
        {id:'s1',name:'Up to 10²',desc:'Squares of 2 to 10',count:18,gen:genSquares(10)},
        {id:'s2',name:'Up to 12²',desc:'Squares of 2 to 12',count:20,gen:genSquares(12)}
+     ]},
+    {id:'fracpct', name:'Fractions & percentages', blurb:'Finding a fraction or percentage of an amount',
+     levels:[
+       {id:'f1',name:'Unit fractions of amounts',desc:'½, ⅓, ¼, ⅕, ⅒ of a number',count:20,gen:genFractionOf([2,3,4,5,10],true,9)},
+       {id:'f2',name:'Fractions of amounts',desc:'⅖, ¾, ⅜ … of a number',count:20,gen:genFractionOf([2,3,4,5,6,8,10],false,8)},
+       {id:'p1',name:'Percentages of amounts',desc:'10%, 25%, 50%, 75% of a number',count:20,gen:genPercentOf([10,25,50,75])},
+       {id:'p2',name:'Trickier percentages',desc:'5%, 20% and the rest mixed in',count:20,gen:genPercentOf([5,10,20,25,50,75])}
      ]}
   ];
 
