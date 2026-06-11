@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="James · tables">
+<meta name="theme-color" content="#f7f6f2">
+<title>James's times tables</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --card:#ffffff; --text:#23231f; --muted:#6b6a63; --hint:#9a988f;
+    --line:#e6e4dc; --line2:#d6d4ca; --info-bg:#e6f1fb; --info-tx:#185fa5; --info-bd:#85b7eb;
+    --ok-bg:#e1f5ee; --ok-tx:#0f6e56; --bad-bg:#fcebeb; --bad-tx:#a32d2d; --gold:#854f0b;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c1c1a; --card:#26261f; --text:#f0efe9; --muted:#b4b2a9; --hint:#888780;
+      --line:#3a392f; --line2:#4a493c; --info-bg:#0c447c; --info-tx:#b5d4f4; --info-bd:#378add;
+      --ok-bg:#085041; --ok-tx:#9fe1cb; --bad-bg:#791f1f; --bad-tx:#f7c1c1; --gold:#fac775;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;padding:24px 16px}
+  #app{max-width:540px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:26px 22px}
+  h1{font-size:24px;font-weight:600;margin:0 0 6px;text-align:center}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 22px;text-align:center}
+  .lbl{font-size:13px;color:var(--muted);margin:0 0 8px;text-align:center}
+  .hint{color:var(--hint)}
+  button{font-family:inherit;cursor:pointer}
+  .level{display:block;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line2);
+    border-radius:12px;background:var(--card);margin:0 0 10px}
+  .level:hover{border-color:var(--info-bd)}
+  .level:active{transform:scale(.99)}
+  .lname{font-size:17px;font-weight:600}
+  .ldesc{font-size:13px;color:var(--muted)}
+  .lbest{font-size:12px;color:var(--gold);margin-top:4px}
+  .center{text-align:center}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
+  .seg{min-width:74px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;
+    background:var(--card);color:var(--muted);font-size:15px;line-height:1.25;text-align:center}
+  .seg.on{background:var(--info-bg);color:var(--info-tx);border-color:var(--info-bd)}
+  .chip{min-width:42px;padding:9px 0;border:1px solid var(--line2);border-radius:10px;
+    background:var(--card);color:var(--muted);font-size:15px}
+  .chip.on{background:var(--info-bg);color:var(--info-tx);border-color:var(--info-bd)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:380px;margin:0 auto 12px}
+  .primary{padding:13px 26px;border:1px solid var(--info-bd);border-radius:12px;
+    background:var(--info-bg);color:var(--info-tx);font-size:16px;font-weight:600}
+  .primary:active{transform:scale(.98)}
+  .btn{padding:11px 18px;border:1px solid var(--line2);border-radius:12px;
+    background:var(--card);color:var(--text);font-size:15px}
+  .btn:hover{border-color:var(--info-bd)}
+  .small{font-size:13px;padding:7px 12px}
+  .track{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .fill{height:100%;width:0;background:var(--info-tx);transition:width .25s}
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:0 0 8px}
+  .score{text-align:center;font-size:15px;color:var(--muted);margin:0 0 18px}
+  .eqrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:24px 0 14px}
+  .eq{font-size:36px;font-weight:600}
+  .ans{width:140px;height:62px;font-size:32px;text-align:center;border:1px solid var(--line2);
+    border-radius:12px;background:var(--card);color:var(--text);outline:none}
+  .ans:focus{border-color:var(--info-bd);box-shadow:0 0 0 3px var(--info-bg)}
+  .ans.ok{border-color:var(--ok-tx);box-shadow:0 0 0 3px var(--ok-bg)}
+  .ans.bad{border-color:var(--bad-tx);box-shadow:0 0 0 3px var(--bad-bg)}
+  .fb{text-align:center;min-height:26px;font-size:17px;margin:0 0 18px}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:440px;margin:0 auto 20px}
+  .metric{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .metric .k{font-size:13px;color:var(--muted)}
+  .metric .v{font-size:26px;font-weight:600}
+  #review{text-align:left;max-width:440px;margin:0 auto 20px}
+  .ritem{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .foot{text-align:center;color:var(--hint);font-size:12px;margin:20px 0 0}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="start" class="center">
+    <h1>James's times tables</h1>
+    <p class="sub">Pick a level. Each one mixes multiplication with its matching division.</p>
+    <div id="levels" style="text-align:left"></div>
+    <div style="margin:14px 0 0"><button id="customToggle" class="btn small">Custom set</button></div>
+
+    <div id="custom" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:18px">
+      <p class="lbl">How many questions?</p>
+      <div id="counts" class="row">
+        <button class="seg" data-count="20">20</button>
+        <button class="seg on" data-count="40">40</button>
+        <button class="seg" data-count="60">60</button>
+      </div>
+      <p class="lbl">Which tables? <span class="hint">(tap to include or skip)</span></p>
+      <div id="tables" class="chips"></div>
+      <div class="center" style="margin:6px 0 16px"><button id="all" class="btn small">Select all</button></div>
+      <div class="center"><button id="go" class="primary">Start custom set</button></div>
+    </div>
+  </div>
+
+  <div id="quiz" style="display:none">
+    <div class="topbar">
+      <span id="qnum">Question 1 of 40</span>
+      <span><span id="levelName"></span> &middot; Time <b id="timer">0:00</b></span>
+    </div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="score" id="scoreLine"></div>
+    <div class="eqrow">
+      <span class="eq" id="eq">7 × 8 =</span>
+      <input id="ans" class="ans" type="text" inputmode="numeric" autocomplete="off" aria-label="Your answer">
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="center"><button id="check" class="primary">Check</button></div>
+  </div>
+
+  <div id="end" style="display:none" class="center">
+    <h1 id="msg">Great work, James!</h1>
+    <p class="sub" id="endsub"></p>
+    <div class="metrics">
+      <div class="metric"><div class="k">Score</div><div class="v" id="scoreBig">0 / 0</div></div>
+      <div class="metric"><div class="k">Accuracy</div><div class="v" id="acc">0%</div></div>
+      <div class="metric"><div class="k">Time</div><div class="v" id="time">0:00</div></div>
+    </div>
+    <div id="review"></div>
+    <div class="row" style="margin:0">
+      <button id="again" class="primary">Try again</button>
+      <button id="change" class="btn">Choose another level</button>
+    </div>
+  </div>
+
+  <p class="foot">For James &middot; multiplication &amp; matching division &middot; tables 2&ndash;12</p>
+</div>
+
+<script>
+(function(){
+  var startScreen=document.getElementById('start');
+  var quizScreen=document.getElementById('quiz');
+  var endScreen=document.getElementById('end');
+  var levelsWrap=document.getElementById('levels');
+  var tablesWrap=document.getElementById('tables');
+  var countsWrap=document.getElementById('counts');
+
+  var ALL=[2,3,4,5,6,7,8,9,10,11,12];
+  var LEVELS=[
+    {id:'l1',name:'Level 1 · Warm-up',desc:'The 2, 5 and 10 times tables',tables:[2,5,10],count:20},
+    {id:'l2',name:'Level 2 · Building up',desc:'The 3, 4 and 6 times tables',tables:[3,4,6],count:24},
+    {id:'l3',name:'Level 3 · The tricky ones',desc:'The 7, 8 and 9 times tables',tables:[7,8,9],count:24},
+    {id:'l4',name:'Level 4 · Going big',desc:'The 11 and 12 times tables',tables:[11,12],count:20},
+    {id:'l5',name:'Level 5 · Mixed challenge',desc:'Every table, 2 to 12 (about 10 min)',tables:ALL.slice(),count:40},
+    {id:'daily',name:'Daily 10',desc:'A quick mixed warm-up, any table',tables:ALL.slice(),count:10}
+  ];
+
+  function getBest(id){ try{var s=localStorage.getItem('jtt_'+id);return s?JSON.parse(s):null;}catch(e){return null;} }
+  function saveBest(id,acc,ms){ try{var b=getBest(id);if(!b||acc>b.acc||(acc===b.acc&&ms<b.ms)){localStorage.setItem('jtt_'+id,JSON.stringify({acc:acc,ms:ms}));return true;}}catch(e){} return false; }
+  function fmt(ms){var s=Math.floor(ms/1000);var m=Math.floor(s/60);var ss=s%60;return m+':'+(ss<10?'0'+ss:ss);}
+
+  function renderLevels(){
+    levelsWrap.innerHTML='';
+    LEVELS.forEach(function(L){
+      var best=getBest(L.id);
+      var bestHtml=best?'<div class="lbest">★ Best: '+best.acc+'% in '+fmt(best.ms)+'</div>':'';
+      var btn=document.createElement('button');
+      btn.className='level';
+      btn.innerHTML='<div class="lname">'+L.name+'</div><div class="ldesc">'+L.desc+' &middot; '+L.count+' questions</div>'+bestHtml;
+      btn.addEventListener('click',function(){ startQuiz(L.tables,L.count,L.name,L.id); });
+      levelsWrap.appendChild(btn);
+    });
+  }
+
+  var selected={}; ALL.forEach(function(n){selected[n]=true;});
+  var customCount=40;
+  ALL.forEach(function(n){
+    var b=document.createElement('button');
+    b.className='chip on'; b.setAttribute('data-n',n); b.textContent=n; tablesWrap.appendChild(b);
+  });
+  tablesWrap.addEventListener('click',function(e){
+    var t=e.target.closest('.chip'); if(!t) return;
+    var k=t.getAttribute('data-n'); selected[k]=!selected[k]; t.classList.toggle('on',selected[k]);
+  });
+  document.getElementById('all').addEventListener('click',function(){
+    tablesWrap.querySelectorAll('.chip').forEach(function(c){ selected[c.getAttribute('data-n')]=true; c.classList.add('on'); });
+  });
+  countsWrap.addEventListener('click',function(e){
+    var t=e.target.closest('.seg'); if(!t) return;
+    customCount=parseInt(t.getAttribute('data-count'),10);
+    countsWrap.querySelectorAll('.seg').forEach(function(s){ s.classList.remove('on'); });
+    t.classList.add('on');
+  });
+  document.getElementById('customToggle').addEventListener('click',function(){
+    var c=document.getElementById('custom');
+    c.style.display=c.style.display==='none'?'block':'none';
+  });
+  document.getElementById('go').addEventListener('click',function(){
+    var list=[]; for(var k in selected){ if(selected[k]) list.push(parseInt(k,10)); }
+    if(list.length===0){ alert('Pick at least one table.'); return; }
+    startQuiz(list,customCount,'Custom','custom');
+  });
+
+  var questions=[],idx=0,correct=0,wrong=[],answered=false,moved=false,pending=null,startTime=0,timerInt=null;
+  var curLevelId='custom';
+  function randInt(m){return Math.floor(Math.random()*m);}
+
+  function genQuestions(tables,count){
+    questions=[];var last='';var guard=0;
+    while(questions.length<count && guard<count*60){
+      guard++;
+      var a=tables[randInt(tables.length)];
+      var bb=2+randInt(11);
+      var prod=a*bb;var q;
+      if(Math.random()<0.5){
+        var x=Math.random()<0.5?a:bb;var y=(x===a)?bb:a;
+        q={text:x+' × '+y,answer:prod,key:'x'+Math.min(x,y)+'_'+Math.max(x,y)};
+      }else{
+        var byA=Math.random()<0.5;var divisor=byA?a:bb;var res=byA?bb:a;
+        q={text:prod+' ÷ '+divisor,answer:res,key:'d'+prod+'_'+divisor};
+      }
+      if(q.key===last) continue;
+      last=q.key;questions.push(q);
+    }
+  }
+
+  var qnum=document.getElementById('qnum'),timerEl=document.getElementById('timer'),
+      fill=document.getElementById('fill'),scoreLine=document.getElementById('scoreLine'),
+      eqEl=document.getElementById('eq'),ansEl=document.getElementById('ans'),
+      fbEl=document.getElementById('fb'),checkBtn=document.getElementById('check'),
+      levelNameEl=document.getElementById('levelName');
+
+  function updateScore(){scoreLine.innerHTML='<span style="color:var(--ok-tx)">&#10003; '+correct+'</span> &nbsp;&nbsp; <span style="color:var(--bad-tx)">&#10007; '+wrong.length+'</span>';}
+  function show(el){startScreen.style.display='none';quizScreen.style.display='none';endScreen.style.display='none';el.style.display='block';}
+
+  function render(){
+    answered=false;moved=false;
+    var q=questions[idx];
+    qnum.textContent='Question '+(idx+1)+' of '+questions.length;
+    eqEl.textContent=q.text+' =';
+    ansEl.value='';ansEl.disabled=false;ansEl.className='ans';
+    fbEl.innerHTML='';checkBtn.textContent='Check';checkBtn.style.visibility='visible';
+    fill.style.width=(idx/questions.length*100)+'%';
+    updateScore();ansEl.focus();
+  }
+  function check(){
+    if(answered) return;
+    var raw=ansEl.value.trim();
+    if(raw==='' || isNaN(parseInt(raw,10))){ansEl.focus();return;}
+    var val=parseInt(raw,10);
+    answered=true;ansEl.disabled=true;
+    var q=questions[idx];
+    if(val===q.answer){
+      correct++;ansEl.classList.add('ok');
+      fbEl.innerHTML='<span style="color:var(--ok-tx)">&#10003; Correct!</span>';
+      checkBtn.style.visibility='hidden';updateScore();
+      pending=setTimeout(advanceNow,650);
+    }else{
+      wrong.push({text:q.text,answer:q.answer,given:raw});
+      ansEl.classList.add('bad');
+      fbEl.innerHTML='<span style="color:var(--bad-tx)">&#10007; Not quite &mdash; '+q.text+' = '+q.answer+'</span>';
+      checkBtn.textContent='Next';checkBtn.focus();updateScore();
+    }
+  }
+  function advanceNow(){
+    if(moved) return;moved=true;
+    if(pending){clearTimeout(pending);pending=null;}
+    idx++; if(idx>=questions.length) finish(); else render();
+  }
+  checkBtn.addEventListener('click',function(){ if(!answered) check(); else advanceNow(); });
+  document.addEventListener('keydown',function(e){
+    if(quizScreen.style.display==='none') return;
+    if(e.key==='Enter'){ e.preventDefault(); if(!answered) check(); else advanceNow(); }
+  });
+
+  var lastTables=[],lastCount=40,lastName='',lastId='custom';
+  function startQuiz(tables,count,name,id){
+    lastTables=tables;lastCount=count;lastName=name;lastId=id;curLevelId=id;
+    genQuestions(tables,count);idx=0;correct=0;wrong=[];
+    levelNameEl.textContent=name;
+    show(quizScreen);
+    startTime=Date.now();
+    if(timerInt) clearInterval(timerInt);
+    timerEl.textContent='0:00';
+    timerInt=setInterval(function(){ timerEl.textContent=fmt(Date.now()-startTime); },250);
+    render();
+  }
+  function finish(){
+    if(timerInt){clearInterval(timerInt);timerInt=null;}
+    var elapsed=Date.now()-startTime;
+    fill.style.width='100%';
+    var total=questions.length;var acc=Math.round(correct/total*100);
+    document.getElementById('scoreBig').textContent=correct+' / '+total;
+    document.getElementById('acc').textContent=acc+'%';
+    document.getElementById('time').textContent=fmt(elapsed);
+    var isBest=false;
+    if(curLevelId!=='custom') isBest=saveBest(curLevelId,acc,elapsed);
+    var msg,sub;
+    if(acc===100){msg='Perfect score, James!';sub='Every answer correct — brilliant.';}
+    else if(acc>=90){msg='Excellent, James!';sub='Just a couple to review.';}
+    else if(acc>=75){msg='Great work, James!';sub='Strong result — tidy up the ones below.';}
+    else if(acc>=50){msg='Good effort, James!';sub='Keep practising the ones below.';}
+    else{msg='Keep going, James!';sub='Run through these, then try again.';}
+    if(isBest) sub='New personal best! '+sub;
+    document.getElementById('msg').textContent=msg;
+    document.getElementById('endsub').textContent=sub;
+    var rv=document.getElementById('review');
+    if(wrong.length===0){ rv.innerHTML='<p class="sub">Nothing to review — well done.</p>'; }
+    else{
+      var html='<p class="lbl" style="text-align:left">Review these ('+wrong.length+')</p>';
+      for(var j=0;j<wrong.length;j++){
+        var w=wrong[j];
+        html+='<div class="ritem"><span>'+w.text+' = <b style="color:var(--ok-tx)">'+w.answer+'</b></span><span class="hint" style="font-size:13px">you put '+w.given+'</span></div>';
+      }
+      rv.innerHTML=html;
+    }
+    show(endScreen);
+  }
+
+  document.getElementById('again').addEventListener('click',function(){ startQuiz(lastTables,lastCount,lastName,lastId); });
+  document.getElementById('change').addEventListener('click',function(){ renderLevels(); show(startScreen); });
+
+  renderLevels();
+})();
+</script>
+</body>
+</html>
