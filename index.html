@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="James · tables">
+<meta name="apple-mobile-web-app-title" content="James · practice">
 <meta name="theme-color" content="#f7f6f2">
-<title>James's times tables</title>
+<title>James's maths practice</title>
 <style>
   :root{
     --bg:#f7f6f2; --card:#ffffff; --text:#23231f; --muted:#6b6a63; --hint:#9a988f;
@@ -32,13 +32,13 @@
   .lbl{font-size:13px;color:var(--muted);margin:0 0 8px;text-align:center}
   .hint{color:var(--hint)}
   button{font-family:inherit;cursor:pointer}
-  .level{display:block;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line2);
+  .card{display:block;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line2);
     border-radius:12px;background:var(--card);margin:0 0 10px}
-  .level:hover{border-color:var(--info-bd)}
-  .level:active{transform:scale(.99)}
-  .lname{font-size:17px;font-weight:600}
-  .ldesc{font-size:13px;color:var(--muted)}
-  .lbest{font-size:12px;color:var(--gold);margin-top:4px}
+  .card:hover{border-color:var(--info-bd)}
+  .card:active{transform:scale(.99)}
+  .cname{font-size:17px;font-weight:600}
+  .cdesc{font-size:13px;color:var(--muted)}
+  .cbest{font-size:12px;color:var(--gold);margin-top:4px}
   .center{text-align:center}
   .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
   .seg{min-width:74px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;
@@ -74,34 +74,29 @@
   #review{text-align:left;max-width:440px;margin:0 auto 20px}
   .ritem{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
   .foot{text-align:center;color:var(--hint);font-size:12px;margin:20px 0 0}
+  .backbtn{font-size:13px;padding:7px 12px;margin:0 0 14px}
 </style>
 </head>
 <body>
 <div id="app">
 
-  <div id="start" class="center">
-    <h1>James's times tables</h1>
-    <p class="sub">Pick a level. Each one mixes multiplication with its matching division.</p>
-    <div id="levels" style="text-align:left"></div>
-    <div style="margin:14px 0 0"><button id="customToggle" class="btn small">Custom set</button></div>
+  <div id="topics" class="center">
+    <h1>James's maths practice</h1>
+    <p class="sub">Pick a subject, then a level. Each set mixes related questions.</p>
+    <div id="topicList" style="text-align:left"></div>
+  </div>
 
-    <div id="custom" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:18px">
-      <p class="lbl">How many questions?</p>
-      <div id="counts" class="row">
-        <button class="seg" data-count="20">20</button>
-        <button class="seg on" data-count="40">40</button>
-        <button class="seg" data-count="60">60</button>
-      </div>
-      <p class="lbl">Which tables? <span class="hint">(tap to include or skip)</span></p>
-      <div id="tables" class="chips"></div>
-      <div class="center" style="margin:6px 0 16px"><button id="all" class="btn small">Select all</button></div>
-      <div class="center"><button id="go" class="primary">Start custom set</button></div>
-    </div>
+  <div id="levels" style="display:none">
+    <button id="backTopics" class="btn backbtn">‹ All subjects</button>
+    <h1 id="topicTitle">Topic</h1>
+    <p class="sub" id="topicBlurb"></p>
+    <div id="levelList" style="text-align:left"></div>
+    <div id="customHost"></div>
   </div>
 
   <div id="quiz" style="display:none">
     <div class="topbar">
-      <span id="qnum">Question 1 of 40</span>
+      <span id="qnum">Question 1</span>
       <span><span id="levelName"></span> &middot; Time <b id="timer">0:00</b></span>
     </div>
     <div class="track"><div class="fill" id="fill"></div></div>
@@ -125,11 +120,11 @@
     <div id="review"></div>
     <div class="row" style="margin:0">
       <button id="again" class="primary">Try again</button>
-      <button id="change" class="btn">Choose another level</button>
+      <button id="change" class="btn">More levels</button>
     </div>
   </div>
 
-  <p class="foot">For James &middot; multiplication &amp; matching division &middot; tables 2&ndash;12</p>
+  <p class="foot">For James &middot; mental-maths practice &middot; results emailed home</p>
 </div>
 
 <script>
@@ -143,89 +138,171 @@
       else { fetch(REPORT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:body,keepalive:true}); }
     }catch(e){}
   }
-  var startScreen=document.getElementById('start');
-  var quizScreen=document.getElementById('quiz');
-  var endScreen=document.getElementById('end');
-  var levelsWrap=document.getElementById('levels');
-  var tablesWrap=document.getElementById('tables');
-  var countsWrap=document.getElementById('counts');
 
-  var ALL=[2,3,4,5,6,7,8,9,10,11,12];
-  var LEVELS=[
-    {id:'l1',name:'Level 1 · Warm-up',desc:'The 2, 5 and 10 times tables',tables:[2,5,10],count:20},
-    {id:'l2',name:'Level 2 · Building up',desc:'The 3, 4 and 6 times tables',tables:[3,4,6],count:24},
-    {id:'l3',name:'Level 3 · The tricky ones',desc:'The 7, 8 and 9 times tables',tables:[7,8,9],count:24},
-    {id:'l4',name:'Level 4 · Going big',desc:'The 11 and 12 times tables',tables:[11,12],count:20},
-    {id:'l5',name:'Level 5 · Mixed challenge',desc:'Every table, 2 to 12 (about 10 min)',tables:ALL.slice(),count:40},
-    {id:'daily',name:'Daily 10',desc:'A quick mixed warm-up, any table',tables:ALL.slice(),count:10}
+  function randInt(n){return Math.floor(Math.random()*n);}
+  function pick(a){return a[randInt(a.length)];}
+
+  // =====================================================================
+  //  QUESTION GENERATORS — each returns a function that yields one
+  //  question object: { text: 'display string', answer: <number> }.
+  //  To add a new kind of practice, write a generator like these and
+  //  reference it from a level below.
+  // =====================================================================
+  function genTimes(tables){
+    return function(){
+      var a=pick(tables), b=2+randInt(11), prod=a*b;
+      if(Math.random()<0.5){
+        var x=Math.random()<0.5?a:b, y=(x===a)?b:a;
+        return {text:x+' × '+y, answer:prod};
+      }
+      var byA=Math.random()<0.5, divisor=byA?a:b, res=byA?b:a;
+      return {text:prod+' ÷ '+divisor, answer:res};
+    };
+  }
+  function genAddSub(min,max){
+    return function(){
+      var a=min+randInt(max-min+1), b=min+randInt(max-min+1);
+      if(Math.random()<0.5) return {text:a+' + '+b, answer:a+b};
+      var hi=Math.max(a,b), lo=Math.min(a,b);
+      return {text:hi+' − '+lo, answer:hi-lo};
+    };
+  }
+  function genSquares(maxN){
+    return function(){ var n=2+randInt(maxN-1); return {text:n+'²', answer:n*n}; };
+  }
+
+  // =====================================================================
+  //  TOPIC / LEVEL REGISTRY — add subjects and levels here.
+  //  topic: { id, name, blurb, levels:[...], custom?:{kind:'times', tables:[...]} }
+  //  level: { id, name, desc, count, gen: <a generator() function> }
+  // =====================================================================
+  var T=[2,3,4,5,6,7,8,9,10,11,12];
+  var TOPICS=[
+    {id:'times', name:'Times tables', blurb:'Multiplication mixed with matching division',
+     custom:{kind:'times', tables:T.slice()},
+     levels:[
+       {id:'l1',name:'Level 1 · Warm-up',desc:'The 2, 5 and 10 times tables',count:20,gen:genTimes([2,5,10])},
+       {id:'l2',name:'Level 2 · Building up',desc:'The 3, 4 and 6 times tables',count:24,gen:genTimes([3,4,6])},
+       {id:'l3',name:'Level 3 · The tricky ones',desc:'The 7, 8 and 9 times tables',count:24,gen:genTimes([7,8,9])},
+       {id:'l4',name:'Level 4 · Going big',desc:'The 11 and 12 times tables',count:20,gen:genTimes([11,12])},
+       {id:'l5',name:'Level 5 · Mixed challenge',desc:'Every table, 2 to 12 (about 10 min)',count:40,gen:genTimes(T.slice())},
+       {id:'daily',name:'Daily 10',desc:'A quick mixed warm-up',count:10,gen:genTimes(T.slice())}
+     ]},
+    {id:'addsub', name:'Addition & subtraction', blurb:'Mental + and − at three levels',
+     levels:[
+       {id:'a1',name:'Within 20',desc:'Add and subtract up to 20',count:20,gen:genAddSub(2,20)},
+       {id:'a2',name:'Within 100',desc:'Two-digit add and subtract',count:24,gen:genAddSub(11,99)},
+       {id:'a3',name:'Within 1000',desc:'Three-digit add and subtract',count:24,gen:genAddSub(101,999)}
+     ]},
+    {id:'squares', name:'Square numbers', blurb:'n × n facts (written n²)',
+     levels:[
+       {id:'s1',name:'Up to 10²',desc:'Squares of 2 to 10',count:18,gen:genSquares(10)},
+       {id:'s2',name:'Up to 12²',desc:'Squares of 2 to 12',count:20,gen:genSquares(12)}
+     ]}
   ];
 
-  function getBest(id){ try{var s=localStorage.getItem('jtt_'+id);return s?JSON.parse(s):null;}catch(e){return null;} }
-  function saveBest(id,acc,ms){ try{var b=getBest(id);if(!b||acc>b.acc||(acc===b.acc&&ms<b.ms)){localStorage.setItem('jtt_'+id,JSON.stringify({acc:acc,ms:ms}));return true;}}catch(e){} return false; }
+  // ----- best-score storage (per topic+level) -----
+  function bestKey(tid,lid){ return 'jtt_'+tid+'_'+lid; }
+  function getBest(tid,lid){ try{var s=localStorage.getItem(bestKey(tid,lid));return s?JSON.parse(s):null;}catch(e){return null;} }
+  function saveBest(tid,lid,acc,ms){ try{var b=getBest(tid,lid);if(!b||acc>b.acc||(acc===b.acc&&ms<b.ms)){localStorage.setItem(bestKey(tid,lid),JSON.stringify({acc:acc,ms:ms}));return true;}}catch(e){} return false; }
   function fmt(ms){var s=Math.floor(ms/1000);var m=Math.floor(s/60);var ss=s%60;return m+':'+(ss<10?'0'+ss:ss);}
 
-  function renderLevels(){
-    levelsWrap.innerHTML='';
-    LEVELS.forEach(function(L){
-      var best=getBest(L.id);
-      var bestHtml=best?'<div class="lbest">★ Best: '+best.acc+'% in '+fmt(best.ms)+'</div>':'';
+  // ----- screen elements -----
+  var topicsScreen=document.getElementById('topics');
+  var levelsScreen=document.getElementById('levels');
+  var quizScreen=document.getElementById('quiz');
+  var endScreen=document.getElementById('end');
+  var topicListEl=document.getElementById('topicList');
+  var levelListEl=document.getElementById('levelList');
+  var customHost=document.getElementById('customHost');
+  var topicTitle=document.getElementById('topicTitle');
+  var topicBlurb=document.getElementById('topicBlurb');
+
+  function show(el){[topicsScreen,levelsScreen,quizScreen,endScreen].forEach(function(s){s.style.display='none';});el.style.display='block';}
+
+  // ----- topic list -----
+  function renderTopics(){
+    topicListEl.innerHTML='';
+    TOPICS.forEach(function(tp){
+      var n=tp.levels.length;
       var btn=document.createElement('button');
-      btn.className='level';
-      btn.innerHTML='<div class="lname">'+L.name+'</div><div class="ldesc">'+L.desc+' &middot; '+L.count+' questions</div>'+bestHtml;
-      btn.addEventListener('click',function(){ startQuiz(L.tables,L.count,L.name,L.id); });
-      levelsWrap.appendChild(btn);
+      btn.className='card';
+      btn.innerHTML='<div class="cname">'+tp.name+'</div><div class="cdesc">'+tp.blurb+' &middot; '+n+' level'+(n>1?'s':'')+'</div>';
+      btn.addEventListener('click',function(){ openTopic(tp); });
+      topicListEl.appendChild(btn);
     });
   }
 
-  var selected={}; ALL.forEach(function(n){selected[n]=true;});
-  var customCount=40;
-  ALL.forEach(function(n){
-    var b=document.createElement('button');
-    b.className='chip on'; b.setAttribute('data-n',n); b.textContent=n; tablesWrap.appendChild(b);
-  });
-  tablesWrap.addEventListener('click',function(e){
-    var t=e.target.closest('.chip'); if(!t) return;
-    var k=t.getAttribute('data-n'); selected[k]=!selected[k]; t.classList.toggle('on',selected[k]);
-  });
-  document.getElementById('all').addEventListener('click',function(){
-    tablesWrap.querySelectorAll('.chip').forEach(function(c){ selected[c.getAttribute('data-n')]=true; c.classList.add('on'); });
-  });
-  countsWrap.addEventListener('click',function(e){
-    var t=e.target.closest('.seg'); if(!t) return;
-    customCount=parseInt(t.getAttribute('data-count'),10);
-    countsWrap.querySelectorAll('.seg').forEach(function(s){ s.classList.remove('on'); });
-    t.classList.add('on');
-  });
-  document.getElementById('customToggle').addEventListener('click',function(){
-    var c=document.getElementById('custom');
-    c.style.display=c.style.display==='none'?'block':'none';
-  });
-  document.getElementById('go').addEventListener('click',function(){
-    var list=[]; for(var k in selected){ if(selected[k]) list.push(parseInt(k,10)); }
-    if(list.length===0){ alert('Pick at least one table.'); return; }
-    startQuiz(list,customCount,'Custom','custom');
-  });
+  // ----- level list for a topic -----
+  var curTopic=null;
+  function openTopic(tp){
+    curTopic=tp;
+    topicTitle.textContent=tp.name;
+    topicBlurb.textContent=tp.blurb;
+    levelListEl.innerHTML='';
+    tp.levels.forEach(function(L){
+      var best=getBest(tp.id,L.id);
+      var bestHtml=best?'<div class="cbest">★ Best: '+best.acc+'% in '+fmt(best.ms)+'</div>':'';
+      var btn=document.createElement('button');
+      btn.className='card';
+      btn.innerHTML='<div class="cname">'+L.name+'</div><div class="cdesc">'+L.desc+' &middot; '+L.count+' questions</div>'+bestHtml;
+      btn.addEventListener('click',function(){ startQuiz(tp,L); });
+      levelListEl.appendChild(btn);
+    });
+    customHost.innerHTML='';
+    if(tp.custom&&tp.custom.kind==='times') buildTimesCustom(tp);
+    show(levelsScreen);
+  }
 
+  // ----- optional custom builder for the times-tables topic -----
+  function buildTimesCustom(tp){
+    var sel={}; tp.custom.tables.forEach(function(n){sel[n]=true;});
+    var cnt=40;
+    var wrap=document.createElement('div');
+    wrap.style.cssText='margin-top:18px;border-top:1px solid var(--line);padding-top:18px';
+    var chips=tp.custom.tables.map(function(n){return '<button class="chip on" data-n="'+n+'">'+n+'</button>';}).join('');
+    wrap.innerHTML=
+      '<p class="lbl">Custom set · how many questions?</p>'+
+      '<div class="row" id="cCounts">'+
+        '<button class="seg" data-c="20">20</button>'+
+        '<button class="seg on" data-c="40">40</button>'+
+        '<button class="seg" data-c="60">60</button>'+
+      '</div>'+
+      '<p class="lbl">Which tables? <span class="hint">(tap to toggle)</span></p>'+
+      '<div class="chips" id="cChips">'+chips+'</div>'+
+      '<div class="center" style="margin:6px 0 16px"><button class="btn small" id="cAll">Select all</button></div>'+
+      '<div class="center"><button class="primary" id="cGo">Start custom set</button></div>';
+    customHost.appendChild(wrap);
+    wrap.querySelector('#cChips').addEventListener('click',function(e){
+      var t=e.target.closest('.chip'); if(!t) return;
+      var k=t.getAttribute('data-n'); sel[k]=!sel[k]; t.classList.toggle('on',sel[k]);
+    });
+    wrap.querySelector('#cAll').addEventListener('click',function(){
+      wrap.querySelectorAll('.chip').forEach(function(c){ sel[c.getAttribute('data-n')]=true; c.classList.add('on'); });
+    });
+    wrap.querySelector('#cCounts').addEventListener('click',function(e){
+      var t=e.target.closest('.seg'); if(!t) return;
+      cnt=parseInt(t.getAttribute('data-c'),10);
+      wrap.querySelectorAll('.seg').forEach(function(s){s.classList.remove('on');}); t.classList.add('on');
+    });
+    wrap.querySelector('#cGo').addEventListener('click',function(){
+      var list=[]; for(var k in sel){ if(sel[k]) list.push(parseInt(k,10)); }
+      if(!list.length){ alert('Pick at least one table.'); return; }
+      startQuiz(tp,{id:'custom',name:'Custom set',desc:'',count:cnt,gen:genTimes(list)});
+    });
+  }
+
+  // ----- quiz engine (generic, topic-agnostic) -----
   var questions=[],idx=0,correct=0,wrong=[],answered=false,moved=false,pending=null,startTime=0,timerInt=null;
-  var curLevelId='custom';
-  function randInt(m){return Math.floor(Math.random()*m);}
+  var curTopicRef=null,curLevel=null;
 
-  function genQuestions(tables,count){
+  function genQuestions(level){
     questions=[];var last='';var guard=0;
-    while(questions.length<count && guard<count*60){
+    while(questions.length<level.count && guard<level.count*60){
       guard++;
-      var a=tables[randInt(tables.length)];
-      var bb=2+randInt(11);
-      var prod=a*bb;var q;
-      if(Math.random()<0.5){
-        var x=Math.random()<0.5?a:bb;var y=(x===a)?bb:a;
-        q={text:x+' × '+y,answer:prod,key:'x'+Math.min(x,y)+'_'+Math.max(x,y)};
-      }else{
-        var byA=Math.random()<0.5;var divisor=byA?a:bb;var res=byA?bb:a;
-        q={text:prod+' ÷ '+divisor,answer:res,key:'d'+prod+'_'+divisor};
-      }
-      if(q.key===last) continue;
-      last=q.key;questions.push(q);
+      var q=level.gen();
+      if(q.text===last) continue;
+      last=q.text; questions.push(q);
     }
   }
 
@@ -236,7 +313,6 @@
       levelNameEl=document.getElementById('levelName');
 
   function updateScore(){scoreLine.innerHTML='<span style="color:var(--ok-tx)">&#10003; '+correct+'</span> &nbsp;&nbsp; <span style="color:var(--bad-tx)">&#10007; '+wrong.length+'</span>';}
-  function show(el){startScreen.style.display='none';quizScreen.style.display='none';endScreen.style.display='none';el.style.display='block';}
 
   function render(){
     answered=false;moved=false;
@@ -278,11 +354,10 @@
     if(e.key==='Enter'){ e.preventDefault(); if(!answered) check(); else advanceNow(); }
   });
 
-  var lastTables=[],lastCount=40,lastName='',lastId='custom';
-  function startQuiz(tables,count,name,id){
-    lastTables=tables;lastCount=count;lastName=name;lastId=id;curLevelId=id;
-    genQuestions(tables,count);idx=0;correct=0;wrong=[];
-    levelNameEl.textContent=name;
+  function startQuiz(tp,level){
+    curTopicRef=tp; curLevel=level;
+    genQuestions(level);idx=0;correct=0;wrong=[];
+    levelNameEl.textContent=level.name;
     show(quizScreen);
     startTime=Date.now();
     if(timerInt) clearInterval(timerInt);
@@ -299,9 +374,10 @@
     document.getElementById('acc').textContent=acc+'%';
     document.getElementById('time').textContent=fmt(elapsed);
     var isBest=false;
-    if(curLevelId!=='custom') isBest=saveBest(curLevelId,acc,elapsed);
+    if(curLevel.id!=='custom') isBest=saveBest(curTopicRef.id,curLevel.id,acc,elapsed);
     reportResult({
-      who:'James', level:lastName, score:correct, total:total, accuracy:acc,
+      who:'James', level:curTopicRef.name+' · '+curLevel.name,
+      score:correct, total:total, accuracy:acc,
       timeSec:Math.round(elapsed/1000), timeText:fmt(elapsed), isBest:isBest,
       missed:wrong.map(function(w){return w.text+' = '+w.answer+' (put '+w.given+')';})
     });
@@ -327,10 +403,11 @@
     show(endScreen);
   }
 
-  document.getElementById('again').addEventListener('click',function(){ startQuiz(lastTables,lastCount,lastName,lastId); });
-  document.getElementById('change').addEventListener('click',function(){ renderLevels(); show(startScreen); });
+  document.getElementById('again').addEventListener('click',function(){ startQuiz(curTopicRef,curLevel); });
+  document.getElementById('change').addEventListener('click',function(){ openTopic(curTopicRef); });
+  document.getElementById('backTopics').addEventListener('click',function(){ renderTopics(); show(topicsScreen); });
 
-  renderLevels();
+  renderTopics();
 })();
 </script>
 </body>
