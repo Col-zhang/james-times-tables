@@ -134,6 +134,15 @@
 
 <script>
 (function(){
+  var REPORT_URL='https://script.google.com/macros/s/AKfycby4-27m2F5ro8C26sqWoRsn-Ohd3BtaM63WwAVLAIE1BnQDwkNphfsvHWnJD00WSCnE/exec';
+  function reportResult(data){
+    if(!REPORT_URL) return;
+    try{
+      var body=JSON.stringify(data);
+      if(navigator.sendBeacon){ navigator.sendBeacon(REPORT_URL, new Blob([body],{type:'text/plain'})); }
+      else { fetch(REPORT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:body,keepalive:true}); }
+    }catch(e){}
+  }
   var startScreen=document.getElementById('start');
   var quizScreen=document.getElementById('quiz');
   var endScreen=document.getElementById('end');
@@ -291,6 +300,11 @@
     document.getElementById('time').textContent=fmt(elapsed);
     var isBest=false;
     if(curLevelId!=='custom') isBest=saveBest(curLevelId,acc,elapsed);
+    reportResult({
+      who:'James', level:lastName, score:correct, total:total, accuracy:acc,
+      timeSec:Math.round(elapsed/1000), timeText:fmt(elapsed), isBest:isBest,
+      missed:wrong.map(function(w){return w.text+' = '+w.answer+' (put '+w.given+')';})
+    });
     var msg,sub;
     if(acc===100){msg='Perfect score, James!';sub='Every answer correct — brilliant.';}
     else if(acc>=90){msg='Excellent, James!';sub='Just a couple to review.';}
